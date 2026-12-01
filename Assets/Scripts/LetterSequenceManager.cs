@@ -9,6 +9,7 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.XR;
 using UnityEngine.Events;
+//using UnityEngine.InputSystem;
 
 public class LetterSequenceManager : MonoBehaviour
 {
@@ -129,11 +130,18 @@ public class LetterSequenceManager : MonoBehaviour
             );
         }
 
-        // Detect a new press, not a button being held.
-        bool buttonDown =
+        // Detect a new press of the controller A button.
+        bool controllerButtonDown =
             currentButtonState && !previousPrimaryButtonState;
 
         previousPrimaryButtonState = currentButtonState;
+
+        // Laptop testing: Space performs the same response as controller A.
+        bool spaceDown =
+            UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame;
+
+        bool buttonDown = controllerButtonDown || spaceDown;
 
         if (!experimentRunning || !trialActive || responded)
             return;
