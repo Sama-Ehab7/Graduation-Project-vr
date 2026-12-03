@@ -9,7 +9,6 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.XR;
 using UnityEngine.Events;
-//using UnityEngine.InputSystem;
 
 public class LetterSequenceManager : MonoBehaviour
 {
@@ -19,10 +18,28 @@ public class LetterSequenceManager : MonoBehaviour
     [Header("Display Timing (seconds)")]
     public float stimulusDuration = 0.7f;
 
-    [Header("Distractor Events")]
+    [Header("DP1 - Clock")]
     public UnityEvent onDistractorStart;
     public UnityEvent onDistractorStop;
+
+    [Header("Other Distractor Events")]
     public UnityEvent onDistractorRepeat;
+
+    [Header("DP2 - Student3")]
+    public UnityEvent onSecondDistractorStart;
+    public UnityEvent onSecondDistractorStop;
+
+    [Header("DP3")]
+    public UnityEvent onDP3Start;
+    public UnityEvent onDP3Stop;
+
+    [Header("DP4")]
+    public UnityEvent onDP4Start;
+    public UnityEvent onDP4Stop;
+
+    [Header("Game Events")]
+    public UnityEvent onGameStart;
+    public UnityEvent onGameStop;
 
     [Header("Distractor Settings")]
     public float researchDistractorInterval = 30f;
@@ -41,6 +58,10 @@ public class LetterSequenceManager : MonoBehaviour
     private bool responded;
     private bool currentIsTarget;
     private bool isDistractorPhase;
+
+    // Counts DP occurrences across all blocks.
+    private int distractorOccurrenceCount = 0;
+    private int activeDistractorOccurrence = 0;
 
     private float secondLetterStartTime;
     private float reactionTime = -1f;
@@ -77,6 +98,9 @@ public class LetterSequenceManager : MonoBehaviour
 
     private void Start()
     {
+        distractorOccurrenceCount = 0;
+        activeDistractorOccurrence = 0;
+
         csvPath = Path.Combine(
             Application.persistentDataPath,
             "CPT_Results.csv"
@@ -170,6 +194,15 @@ public class LetterSequenceManager : MonoBehaviour
     {
         EndPhase();
 
+        // A new experiment starts when block numbering returns to 1.
+        if (newBlockNumber <= 1)
+        {
+            distractorOccurrenceCount = 0;
+            activeDistractorOccurrence = 0;
+
+            Debug.Log("Distraction sequence reset for a new experiment.");
+        }
+
         currentPhase = newPhase;
         blockNumber = newBlockNumber;
         pairsCompleted = 0;
@@ -180,6 +213,10 @@ public class LetterSequenceManager : MonoBehaviour
         pairs = GeneratePairs(pairsPerBlock);
 
         experimentRunning = true;
+
+        // Start the clock movement and normal background sound.
+        onGameStart?.Invoke();
+
         sequenceCoroutine = StartCoroutine(RunBlock());
 
         Debug.Log(
@@ -192,6 +229,9 @@ public class LetterSequenceManager : MonoBehaviour
     {
         experimentRunning = false;
 
+        // Stop the clock movement and background sound.
+        onGameStop?.Invoke();
+
         if (sequenceCoroutine != null)
         {
             StopCoroutine(sequenceCoroutine);
@@ -202,7 +242,7 @@ public class LetterSequenceManager : MonoBehaviour
 
         if (isDistractorPhase)
         {
-            onDistractorStop?.Invoke();
+            StopSpecificDistractor();
             isDistractorPhase = false;
         }
 
@@ -236,8 +276,11 @@ public class LetterSequenceManager : MonoBehaviour
             {
                 activePhase = phaseIndex;
 
+                // Stop the previous DP before entering the next phase.
                 if (isDistractorPhase)
-                    onDistractorStop?.Invoke();
+                {
+                    StopSpecificDistractor();
+                }
 
                 isDistractorPhase = newDistractorPhase;
 
@@ -246,8 +289,19 @@ public class LetterSequenceManager : MonoBehaviour
                     nextDistractorTime =
                         Time.time + distractorInterval;
 
-                    onDistractorStart?.Invoke();
-                    Debug.Log("Distractor phase started.");
+                    // Count this DP across all blocks.
+                    distractorOccurrenceCount++;
+
+                    // Start only the distraction assigned to this DP.
+                    StartSpecificDistractor(
+                        distractorOccurrenceCount
+                    );
+
+                    Debug.Log(
+                        "DP occurrence " +
+                        distractorOccurrenceCount +
+                        " started."
+                    );
                 }
                 else
                 {
@@ -288,8 +342,7 @@ public class LetterSequenceManager : MonoBehaviour
             secondLetterStartTime = Time.time;
             trialActive = true;
 
-            // The response window is limited to the
-            // time during which the second letter is shown.
+            // Response window.
             yield return new WaitForSeconds(stimulusDuration);
 
             if (!experimentRunning)
@@ -299,10 +352,6 @@ public class LetterSequenceManager : MonoBehaviour
 
             SavePair(pair);
             pairsCompleted++;
-
-            // Do not clear the display here.
-            // The next pair's first letter replaces
-            // the current letter on the next iteration.
 
             if (pairsCompleted % 10 == 0)
             {
@@ -318,10 +367,15 @@ public class LetterSequenceManager : MonoBehaviour
         experimentRunning = false;
         sequenceCoroutine = null;
 
+        // Stop the active distraction at natural block completion.
         if (isDistractorPhase)
-            onDistractorStop?.Invoke();
+        {
+            StopSpecificDistractor();
+            isDistractorPhase = false;
+        }
 
-        isDistractorPhase = false;
+        // Stop the clock when the CPT block finishes.
+        onGameStop?.Invoke();
 
         if (letterText != null)
             letterText.text = "";
@@ -330,6 +384,73 @@ public class LetterSequenceManager : MonoBehaviour
             "Block " + blockNumber + " completed: " +
             pairsCompleted + "/" + pairsPerBlock + " pairs."
         );
+    }
+
+    private void StartSpecificDistractor(int occurrence)
+    {
+        activeDistractorOccurrence = occurrence;
+
+        switch (occurrence)
+        {
+            case 1:
+                // First DP: Clock only.
+                onDistractorStart?.Invoke();
+                Debug.Log("DP1: Clock distraction started.");
+                break;
+
+            case 2:
+                // Second DP: Student3 only.
+                onSecondDistractorStart?.Invoke();
+                Debug.Log("DP2: Student3 talking started.");
+                break;
+
+            case 3:
+                // Third DP: Reserved for a future distraction.
+                onDP3Start?.Invoke();
+                Debug.Log("DP3 started.");
+                break;
+
+            case 4:
+                // Fourth DP: Reserved for a future distraction.
+                onDP4Start?.Invoke();
+                Debug.Log("DP4 started.");
+                break;
+
+            default:
+                Debug.Log(
+                    "DP" + occurrence +
+                    " has no distraction assigned yet."
+                );
+                break;
+        }
+    }
+
+    private void StopSpecificDistractor()
+    {
+        switch (activeDistractorOccurrence)
+        {
+            case 1:
+                onDistractorStop?.Invoke();
+                Debug.Log("DP1: Clock distraction stopped.");
+                break;
+
+            case 2:
+                onSecondDistractorStop?.Invoke();
+                Debug.Log("DP2: Student3 returned to Idle.");
+                break;
+
+            case 3:
+                onDP3Stop?.Invoke();
+                Debug.Log("DP3 stopped.");
+                break;
+
+            case 4:
+                onDP4Stop?.Invoke();
+                Debug.Log("DP4 stopped.");
+                break;
+        }
+
+        activeDistractorOccurrence = 0;
     }
 
     private List<LetterPair> GeneratePairs(int count)
