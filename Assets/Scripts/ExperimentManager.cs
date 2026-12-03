@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using TMPro;
 using UnityEngine.XR;
+//using UnityEngine.InputSystem;
 
 public class ExperimentManager : MonoBehaviour
 {
@@ -19,8 +20,8 @@ public class ExperimentManager : MonoBehaviour
     public string readyMessage =
         "LETTER TASK\n\n" +
         "Watch the letters carefully.\n\n" +
-        "Press the A button on the right controller only when K appears immediately after A.\n\n" +
-        "Press A when you are ready to begin.";
+        "Press the A button on the right controller or SPACE on the keyboard only when K appears immediately after A.\n\n" +
+        "Press A or SPACE when you are ready to begin.";
 
     private bool waitingForStart;
     private bool experimentFinished;
@@ -37,7 +38,7 @@ public class ExperimentManager : MonoBehaviour
             return;
         }
 
-        // Show instructions and background at the beginning
+        // Show instructions and background at the beginning.
         if (instructionBackground != null)
             instructionBackground.SetActive(true);
 
@@ -80,21 +81,24 @@ public class ExperimentManager : MonoBehaviour
                 );
             }
 
-            // Detect a new press of the A button
-            bool buttonDown =
+            // Detect a new press of controller A.
+            bool controllerButtonDown =
                 currentButtonState && !previousButtonState;
 
             previousButtonState = currentButtonState;
 
-            if (buttonDown)
-            {
+            // Laptop testing: Space starts the experiment too.
+            bool spaceDown =
+                UnityEngine.InputSystem.Keyboard.current != null &&
+                UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame;
+            
+            if (controllerButtonDown || spaceDown)
                 waitingForStart = false;
-            }
 
             yield return null;
         }
 
-        // Hide instructions and background together
+        // Hide instructions and background together.
         if (statusText != null)
             statusText.text = "";
 
