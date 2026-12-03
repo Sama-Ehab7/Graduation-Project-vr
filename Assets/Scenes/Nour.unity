@@ -3904,6 +3904,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  onDP3Start:
+    m_PersistentCalls:
+      m_Calls: []
+  onDP3Stop:
+    m_PersistentCalls:
+      m_Calls: []
+  onDP4Start:
+    m_PersistentCalls:
+      m_Calls: []
+  onDP4Stop:
+    m_PersistentCalls:
+      m_Calls: []
   onGameStart:
     m_PersistentCalls:
       m_Calls:
@@ -16844,7 +16856,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 18ae3b24a7bdc3e439bc99c6030aa48b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.0039321184
+      value: -0.0025
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 18ae3b24a7bdc3e439bc99c6030aa48b, type: 3}
       propertyPath: m_LocalRotation.w
