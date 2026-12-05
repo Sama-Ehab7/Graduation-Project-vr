@@ -15,6 +15,11 @@ public class LetterSequenceManager : MonoBehaviour
     [Header("Letter Display")]
     public TextMeshProUGUI letterText;
 
+    [Header("Teacher Instructions Voice")]
+    public AudioSource teacherInstructionAudio;
+    public float delayAfterVoice = 2f;
+    public float audioStartTimeout = 10f;
+
     [Header("Display Timing (seconds)")]
     public float stimulusDuration = 0.7f;
 
@@ -212,15 +217,14 @@ public class LetterSequenceManager : MonoBehaviour
 
         pairs = GeneratePairs(pairsPerBlock);
 
-        experimentRunning = true;
+        // Keep the CPT stopped until the teacher finishes speaking.
+        experimentRunning = false;
 
-        // Start the clock movement and normal background sound.
-        onGameStart?.Invoke();
-
-        sequenceCoroutine = StartCoroutine(RunBlock());
+        // Wait for the instruction audio, then start the CPT block.
+        sequenceCoroutine = StartCoroutine(WaitForInstructionsThenRunBlock());
 
         Debug.Log(
-            "CPT started | Block " + blockNumber +
+            "CPT is waiting for teacher instructions | Block " + blockNumber +
             " | Pairs: " + pairsPerBlock
         );
     }
@@ -248,6 +252,84 @@ public class LetterSequenceManager : MonoBehaviour
 
         if (letterText != null)
             letterText.text = "";
+    }
+
+    private IEnumerator WaitForInstructionsThenRunBlock()
+    {
+        if (teacherInstructionAudio == null)
+        {
+            Debug.LogError(
+                "Teacher Instruction Audio is not assigned in LetterSequenceManager. " +
+                "Assign the Teacher AudioSource in the Inspector. CPT will not start."
+            );
+            sequenceCoroutine = null;
+            yield break;
+        }
+
+        if (teacherInstructionAudio.clip == null)
+        {
+            Debug.LogError(
+                "Teacher Instruction AudioSource has no AudioClip assigned. " +
+                "CPT will not start."
+            );
+            sequenceCoroutine = null;
+            yield break;
+        }
+
+        // Wait for TeacherInstructionVoice to start playing the instructions.
+        float timeoutAt = Time.realtimeSinceStartup + audioStartTimeout;
+
+        while (!teacherInstructionAudio.isPlaying &&
+               Time.realtimeSinceStartup < timeoutAt)
+        {
+            yield return null;
+        }
+
+        // Do not start the letters if the instruction audio never started.
+        if (!teacherInstructionAudio.isPlaying)
+        {
+            Debug.LogError(
+                "Teacher instruction audio did not start within " +
+                audioStartTimeout + " seconds. Check TeacherInstructionVoice " +
+                "and the Instructions Panel reference. CPT was not started."
+            );
+            sequenceCoroutine = null;
+            yield break;
+        }
+
+        Debug.Log("Teacher instructions started.");
+
+        // Wait until the complete instruction audio has finished.
+        while (teacherInstructionAudio.isPlaying)
+        {
+            yield return null;
+        }
+
+        Debug.Log(
+            "Teacher instructions finished. Waiting " +
+            delayAfterVoice + " seconds before CPT starts."
+        );
+
+        // Use realtime so the requested 2-second pause is not affected by timeScale.
+        yield return new WaitForSecondsRealtime(
+            Mathf.Max(0f, delayAfterVoice)
+        );
+
+        // Start the CPT only after the voice and the extra delay.
+        experimentRunning = true;
+
+        // Start the clock movement and normal background sound.
+        onGameStart?.Invoke();
+
+        Debug.Log(
+            "CPT started | Block " + blockNumber +
+            " | Pairs: " + pairsPerBlock
+        );
+
+        // Run the existing letter sequence without changing its timing or logic.
+        yield return RunBlock();
+
+        sequenceCoroutine = null;
     }
 
     private IEnumerator RunBlock()
