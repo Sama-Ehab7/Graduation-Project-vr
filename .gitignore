@@ -17,3 +17,7 @@
 *.svclog
 .DS_Store
 Thumbs.db
+
+# Large Unity packages (>100MB GitHub limit)
+*.unitypackage
+*.unitypackage.meta
