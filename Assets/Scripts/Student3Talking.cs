@@ -11,6 +11,10 @@ public class Student3Talking : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip whisperClip;
     [SerializeField] private AudioClip speechClip;
+    [SerializeField] private float whisperVolume = 1.5f;
+    [SerializeField] private float speechVolume = 1f;
+    [SerializeField] private float pauseBetweenWhispers = 0.15f;
+    [SerializeField] private float pauseBeforeSpeech = 0.2f;
 
     private static readonly int IsTalkingHash =
         Animator.StringToHash("IsTalking");
@@ -24,6 +28,12 @@ public class Student3Talking : MonoBehaviour
 
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
+
+        if (whisperClip != null && whisperClip.loadState == AudioDataLoadState.Unloaded)
+            whisperClip.LoadAudioData();
+
+        if (speechClip != null && speechClip.loadState == AudioDataLoadState.Unloaded)
+            speechClip.LoadAudioData();
     }
 
     public void StartTalking()
@@ -51,19 +61,31 @@ public class Student3Talking : MonoBehaviour
 
         if (whisperClip != null)
         {
+            if (whisperClip.loadState == AudioDataLoadState.Unloaded)
+                whisperClip.LoadAudioData();
+
+            while (whisperClip.loadState == AudioDataLoadState.Loading)
+                yield return null;
+
             // First Psst
-            audioSource.PlayOneShot(whisperClip);
-            yield return new WaitForSeconds(whisperClip.length);
+            audioSource.PlayOneShot(whisperClip, whisperVolume);
+            yield return new WaitForSeconds(whisperClip.length + pauseBetweenWhispers);
 
             // Second Psst
-            audioSource.PlayOneShot(whisperClip);
-            yield return new WaitForSeconds(whisperClip.length);
+            audioSource.PlayOneShot(whisperClip, whisperVolume);
+            yield return new WaitForSeconds(whisperClip.length + pauseBeforeSpeech);
         }
 
         if (speechClip != null)
         {
+            if (speechClip.loadState == AudioDataLoadState.Unloaded)
+                speechClip.LoadAudioData();
+
+            while (speechClip.loadState == AudioDataLoadState.Loading)
+                yield return null;
+
             // Main dialogue
-            audioSource.PlayOneShot(speechClip);
+            audioSource.PlayOneShot(speechClip, speechVolume);
         }
 
         audioCoroutine = null;

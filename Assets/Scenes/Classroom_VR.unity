@@ -2909,6 +2909,7 @@ MonoBehaviour:
   letterManager: {fileID: 470504810}
   statusText: {fileID: 0}
   instructionBackground: {fileID: 1622058098}
+  teacherInstructionVoice: {fileID: 0}
   shortTestMode: 1
   readyMessage: 'LETTER TASK
 
