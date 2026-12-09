@@ -1,9 +1,14 @@
 
 using System.Collections;
-using UnityEngine;
 using TMPro;
-using UnityEngine.XR;
-//using UnityEngine.InputSystem;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// Explicit XR aliases to avoid InputDevice namespace conflicts.
+using XRInputDevice = UnityEngine.XR.InputDevice;
+using XRInputDevices = UnityEngine.XR.InputDevices;
+using XRCommonUsages = UnityEngine.XR.CommonUsages;
+using XRNode = UnityEngine.XR.XRNode;
 
 public class ExperimentManager : MonoBehaviour
 {
@@ -11,6 +16,7 @@ public class ExperimentManager : MonoBehaviour
     public LetterSequenceManager letterManager;
     public TextMeshProUGUI statusText;
     public GameObject instructionBackground;
+    public TeacherInstructionVoice teacherInstructionVoice;
 
     [Header("Mode")]
     public bool shortTestMode = true;
@@ -28,95 +34,118 @@ public class ExperimentManager : MonoBehaviour
 
     private void Start()
     {
+        Debug.Log("ExperimentManager: Start called.");
+
         if (letterManager == null)
         {
-            Debug.LogError(
-                "Assign LetterSequenceManager in the Inspector."
-            );
-
+            Debug.LogError("LetterSequenceManager is not assigned!");
             enabled = false;
             return;
         }
 
-        // Show instructions and background at the beginning.
+        letterManager.ConfigureMode(shortTestMode);
+        letterManager.EndPhase();
+
         if (instructionBackground != null)
             instructionBackground.SetActive(true);
 
-        letterManager.ConfigureMode(shortTestMode);
+        if (statusText != null)
+            statusText.text = readyMessage;
+
         StartCoroutine(RunExperiment());
     }
 
     private IEnumerator RunExperiment()
     {
-        letterManager.EndPhase();
-
         waitingForStart = true;
 
-        if (statusText != null)
-            statusText.text = readyMessage;
-
-        if (instructionBackground != null)
-            instructionBackground.SetActive(true);
-
-        Debug.Log(
-            shortTestMode
-                ? "Starting Short Test Mode."
-                : "Starting Research Mode."
-        );
+        Debug.Log("Waiting for SPACE or VR A button...");
 
         bool previousButtonState = false;
 
         while (waitingForStart)
         {
-            InputDevice rightController =
-                InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            // Read right VR controller A button.
+            XRInputDevice rightController =
+                XRInputDevices.GetDeviceAtXRNode(XRNode.RightHand);
 
             bool currentButtonState = false;
 
-            if (rightController.isValid)
-            {
+            bool buttonAvailable =
+                rightController.isValid &&
                 rightController.TryGetFeatureValue(
-                    CommonUsages.primaryButton,
+                    XRCommonUsages.primaryButton,
                     out currentButtonState
                 );
-            }
 
-            // Detect a new press of controller A.
             bool controllerButtonDown =
-                currentButtonState && !previousButtonState;
+                buttonAvailable &&
+                currentButtonState &&
+                !previousButtonState;
 
-            previousButtonState = currentButtonState;
+            previousButtonState =
+                buttonAvailable && currentButtonState;
 
-            // Laptop testing: Space starts the experiment too.
+            // Read keyboard SPACE.
             bool spaceDown =
-                UnityEngine.InputSystem.Keyboard.current != null &&
-                UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame;
-            
+                Keyboard.current != null &&
+                Keyboard.current.spaceKey.wasPressedThisFrame;
+
             if (controllerButtonDown || spaceDown)
+            {
                 waitingForStart = false;
+
+                Debug.Log(controllerButtonDown
+                    ? "START: VR A BUTTON PRESSED"
+                    : "START: SPACE PRESSED");
+            }
 
             yield return null;
         }
 
-        // Hide instructions and background together.
+        // Hide instructions.
         if (statusText != null)
             statusText.text = "";
 
         if (instructionBackground != null)
             instructionBackground.SetActive(false);
 
+        Debug.Log("Instructions hidden.");
+
+        // Start teacher voice and animations.
+        if (teacherInstructionVoice != null)
+        {
+            Debug.Log("Starting teacher speech and animations...");
+
+            yield return StartCoroutine(
+                teacherInstructionVoice.PlaySpeechAndWait()
+            );
+
+            Debug.Log("Teacher speech coroutine completed.");
+        }
+        else
+        {
+            Debug.LogError(
+                "TeacherInstructionVoice is NOT assigned!"
+            );
+        }
+
+        // Start experiment immediately after speech.
+        Debug.Log("Starting experiment blocks...");
+
         for (int block = 1; block <= 3; block++)
         {
-            yield return StartBlock(block);
+            yield return StartCoroutine(StartBlock(block));
         }
 
         letterManager.EndPhase();
+
         experimentFinished = true;
 
         if (statusText != null)
             statusText.text = "";
 
-        Debug.Log("Experiment session completed.");
+        Debug.Log("EXPERIMENT COMPLETED SUCCESSFULLY.");
     }
 
     private IEnumerator StartBlock(int blockNumber)

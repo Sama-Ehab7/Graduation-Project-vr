@@ -46,13 +46,16 @@ public class LetterSequenceManager : MonoBehaviour
     public float shortTestDistractorInterval = 8f;
 
     private string csvPath;
+
     private int trialNumber;
     private int blockNumber;
     private int pairsCompleted;
     private int pairsPerBlock;
+
     private bool shortTestMode;
 
     private string currentPhase = "NotStarted";
+
     private bool experimentRunning;
     private bool trialActive;
     private bool responded;
@@ -68,9 +71,10 @@ public class LetterSequenceManager : MonoBehaviour
     private float nextDistractorTime;
 
     private Coroutine sequenceCoroutine;
+
     private List<LetterPair> pairs = new List<LetterPair>();
 
-    // Controller input tracking
+    // Controller input tracking.
     private bool previousPrimaryButtonState;
 
     public bool IsPhaseComplete =>
@@ -129,6 +133,7 @@ public class LetterSequenceManager : MonoBehaviour
     public void ConfigureMode(bool useShortTestMode)
     {
         shortTestMode = useShortTestMode;
+
         pairsPerBlock = shortTestMode ? 40 : 450;
 
         Debug.Log(
@@ -160,7 +165,7 @@ public class LetterSequenceManager : MonoBehaviour
 
         previousPrimaryButtonState = currentButtonState;
 
-        // Laptop testing: Space performs the same response as controller A.
+        // Laptop testing: Space performs the same response.
         bool spaceDown =
             UnityEngine.InputSystem.Keyboard.current != null &&
             UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame;
@@ -190,11 +195,13 @@ public class LetterSequenceManager : MonoBehaviour
         }
     }
 
+    // Starts a new CPT block immediately.
+    // Teacher audio is handled ONLY by ExperimentManager.
     public void BeginPhase(string newPhase, int newBlockNumber)
     {
         EndPhase();
 
-        // A new experiment starts when block numbering returns to 1.
+        // Reset distraction counters for a new experiment.
         if (newBlockNumber <= 1)
         {
             distractorOccurrenceCount = 0;
@@ -210,17 +217,21 @@ public class LetterSequenceManager : MonoBehaviour
         if (pairsPerBlock <= 0)
             pairsPerBlock = shortTestMode ? 40 : 450;
 
+        // Generate letter pairs.
         pairs = GeneratePairs(pairsPerBlock);
 
+        // CPT starts immediately.
+        // ExperimentManager has already finished teacher instructions.
         experimentRunning = true;
 
-        // Start the clock movement and normal background sound.
+        // Start clock and background sound.
         onGameStart?.Invoke();
 
+        // Start the letter sequence.
         sequenceCoroutine = StartCoroutine(RunBlock());
 
         Debug.Log(
-            "CPT started | Block " + blockNumber +
+            "CPT started immediately | Block " + blockNumber +
             " | Pairs: " + pairsPerBlock
         );
     }
@@ -229,7 +240,7 @@ public class LetterSequenceManager : MonoBehaviour
     {
         experimentRunning = false;
 
-        // Stop the clock movement and background sound.
+        // Stop clock movement and background sound.
         onGameStop?.Invoke();
 
         if (sequenceCoroutine != null)
@@ -276,7 +287,7 @@ public class LetterSequenceManager : MonoBehaviour
             {
                 activePhase = phaseIndex;
 
-                // Stop the previous DP before entering the next phase.
+                // Stop previous DP before entering the next phase.
                 if (isDistractorPhase)
                 {
                     StopSpecificDistractor();
@@ -292,7 +303,7 @@ public class LetterSequenceManager : MonoBehaviour
                     // Count this DP across all blocks.
                     distractorOccurrenceCount++;
 
-                    // Start only the distraction assigned to this DP.
+                    // Start only the assigned distraction.
                     StartSpecificDistractor(
                         distractorOccurrenceCount
                     );
@@ -335,7 +346,6 @@ public class LetterSequenceManager : MonoBehaviour
                 yield break;
 
             // Replace it directly with the second letter.
-            // No blank screen between the two letters.
             if (letterText != null)
                 letterText.text = pair.second;
 
@@ -363,18 +373,19 @@ public class LetterSequenceManager : MonoBehaviour
             }
         }
 
+        // Block completed.
         trialActive = false;
         experimentRunning = false;
         sequenceCoroutine = null;
 
-        // Stop the active distraction at natural block completion.
+        // Stop active distraction at natural completion.
         if (isDistractorPhase)
         {
             StopSpecificDistractor();
             isDistractorPhase = false;
         }
 
-        // Stop the clock when the CPT block finishes.
+        // Stop the clock.
         onGameStop?.Invoke();
 
         if (letterText != null)
@@ -405,13 +416,13 @@ public class LetterSequenceManager : MonoBehaviour
                 break;
 
             case 3:
-                // Third DP: Reserved for a future distraction.
+                // Third DP.
                 onDP3Start?.Invoke();
                 Debug.Log("DP3 started.");
                 break;
 
             case 4:
-                // Fourth DP: Reserved for a future distraction.
+                // Fourth DP.
                 onDP4Start?.Invoke();
                 Debug.Log("DP4 started.");
                 break;

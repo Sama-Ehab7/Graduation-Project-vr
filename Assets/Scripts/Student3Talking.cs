@@ -28,18 +28,21 @@ public class Student3Talking : MonoBehaviour
 
     public void StartTalking()
     {
-        if (animator == null || audioSource == null)
+        if (animator == null)
         {
-            Debug.LogError("Student3: Animator or AudioSource is missing!");
+            Debug.LogError("Student3: Animator is missing!");
             return;
         }
 
         animator.SetBool(IsTalkingHash, true);
 
-        if (audioCoroutine != null)
-            StopCoroutine(audioCoroutine);
+        if (audioSource != null)
+        {
+            if (audioCoroutine != null)
+                StopCoroutine(audioCoroutine);
 
-        audioCoroutine = StartCoroutine(PlayTalkingAudio());
+            audioCoroutine = StartCoroutine(PlayTalkingAudio());
+        }
     }
 
     private IEnumerator PlayTalkingAudio()
