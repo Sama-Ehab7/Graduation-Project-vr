@@ -2678,6 +2678,7 @@ MonoBehaviour:
   letterManager: {fileID: 470504810}
   statusText: {fileID: 0}
   instructionBackground: {fileID: 1622058098}
+  teacherInstructionVoice: {fileID: 1983633200}
   shortTestMode: 1
   readyMessage: 'LETTER TASK
 
@@ -3840,9 +3841,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LetterSequenceManager
   letterText: {fileID: 1991076970}
-  teacherInstructionAudio: {fileID: 1983633199}
-  delayAfterVoice: 2
-  audioStartTimeout: 10
   stimulusDuration: 0.7
   onDistractorStart:
     m_PersistentCalls:
@@ -17019,7 +17017,7 @@ Animator:
   m_GameObject: {fileID: 1983633197}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: fa3180630a0cfe14a9d04f0574338b5f, type: 3}
-  m_Controller: {fileID: 9100000, guid: 05308a078522e604aba04f82f37446ce, type: 2}
+  m_Controller: {fileID: 9100000, guid: c0a01243d8b976a4e9c11a8f48ff8040, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -17141,7 +17139,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TeacherInstructionVoice
   teacherAudio: {fileID: 1983633199}
+  teacherAnimator: {fileID: 1983633198}
   instructionsPanel: {fileID: 1622058098}
+  talkingParameter: IsTalking
 --- !u!1 &1991076966
 GameObject:
   m_ObjectHideFlags: 0
