@@ -11,10 +11,12 @@ public class Student3Talking : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip whisperClip;
     [SerializeField] private AudioClip speechClip;
-    [SerializeField] private float whisperVolume = 1.5f;
-    [SerializeField] private float speechVolume = 1f;
+    [Range(0f, 1f)]
+    [SerializeField] private float whisperVolume = 1f;
+    [Range(0f, 1f)]
+    [SerializeField] private float speechVolume = 0.85f;
     [SerializeField] private float pauseBetweenWhispers = 0.15f;
-    [SerializeField] private float pauseBeforeSpeech = 0.2f;
+    [SerializeField] private float pauseBeforeSpeech = 0.15f;
 
     private static readonly int IsTalkingHash =
         Animator.StringToHash("IsTalking");
@@ -29,11 +31,27 @@ public class Student3Talking : MonoBehaviour
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
 
+        if (audioSource != null)
+        {
+            audioSource.playOnAwake = false;
+            audioSource.loop = false;
+            audioSource.spatialBlend = 0f;
+        }
+
         if (whisperClip != null && whisperClip.loadState == AudioDataLoadState.Unloaded)
             whisperClip.LoadAudioData();
 
         if (speechClip != null && speechClip.loadState == AudioDataLoadState.Unloaded)
             speechClip.LoadAudioData();
+
+        if (animator != null)
+            animator.SetBool(IsTalkingHash, false);
+    }
+
+    private void OnEnable()
+    {
+        if (animator != null)
+            animator.SetBool(IsTalkingHash, false);
     }
 
     public void StartTalking()
@@ -48,6 +66,8 @@ public class Student3Talking : MonoBehaviour
 
         if (audioSource != null)
         {
+            audioSource.spatialBlend = 0f;
+
             if (audioCoroutine != null)
                 StopCoroutine(audioCoroutine);
 
@@ -68,12 +88,30 @@ public class Student3Talking : MonoBehaviour
                 yield return null;
 
             // First Psst
-            audioSource.PlayOneShot(whisperClip, whisperVolume);
-            yield return new WaitForSeconds(whisperClip.length + pauseBetweenWhispers);
+            Debug.Log("Student3: Playing 1st whisper (psst).");
+            audioSource.clip = whisperClip;
+            audioSource.volume = whisperVolume;
+            audioSource.time = 0f;
+            audioSource.Play();
+            yield return null;
+            while (audioSource != null && audioSource.isPlaying)
+                yield return null;
+
+            if (pauseBetweenWhispers > 0f)
+                yield return new WaitForSeconds(pauseBetweenWhispers);
 
             // Second Psst
-            audioSource.PlayOneShot(whisperClip, whisperVolume);
-            yield return new WaitForSeconds(whisperClip.length + pauseBeforeSpeech);
+            Debug.Log("Student3: Playing 2nd whisper (psst).");
+            audioSource.clip = whisperClip;
+            audioSource.volume = whisperVolume;
+            audioSource.time = 0f;
+            audioSource.Play();
+            yield return null;
+            while (audioSource != null && audioSource.isPlaying)
+                yield return null;
+
+            if (pauseBeforeSpeech > 0f)
+                yield return new WaitForSeconds(pauseBeforeSpeech);
         }
 
         if (speechClip != null)
@@ -85,7 +123,14 @@ public class Student3Talking : MonoBehaviour
                 yield return null;
 
             // Main dialogue
-            audioSource.PlayOneShot(speechClip, speechVolume);
+            Debug.Log("Student3: Playing talking audio.");
+            audioSource.clip = speechClip;
+            audioSource.volume = speechVolume;
+            audioSource.time = 0f;
+            audioSource.Play();
+            yield return null;
+            while (audioSource != null && audioSource.isPlaying)
+                yield return null;
         }
 
         audioCoroutine = null;
@@ -104,5 +149,12 @@ public class Student3Talking : MonoBehaviour
 
         if (animator != null)
             animator.SetBool(IsTalkingHash, false);
+
+        Debug.Log("Student3: Stopped talking and returned to Idle.");
+    }
+
+    private void OnDisable()
+    {
+        StopTalking();
     }
 }

@@ -9746,7 +9746,7 @@ Animator:
   m_GameObject: {fileID: 1176244723}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: fa3180630a0cfe14a9d04f0574338b5f, type: 3}
-  m_Controller: {fileID: 9100000, guid: c0a01243d8b976a4e9c11a8f48ff8040, type: 2}
+  m_Controller: {fileID: 9100000, guid: a7e3f19b4c824d519a6e0b3f7c2d81e4, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -11401,8 +11401,8 @@ MonoBehaviour:
   hourHandSpeed: 0.5
   minuteHandSpeed: 6
   clockAudio: {fileID: 1352445506}
-  normalVolume: 0.03
-  distractionVolume: 0.5
+  normalVolume: 0.08
+  distractionVolume: 0.65
   volumeFadeSpeed: 1.5
 --- !u!1001 &1354314101
 PrefabInstance:
@@ -16947,6 +16947,10 @@ MonoBehaviour:
   audioSource: {fileID: 1964676957}
   whisperClip: {fileID: 8300000, guid: a1bd57e2beb0c854b863fa0a8758d81b, type: 3}
   speechClip: {fileID: 8300000, guid: 97f9456e3e9ab8b45897d5790bf6252b, type: 3}
+  whisperVolume: 1
+  speechVolume: 0.85
+  pauseBetweenWhispers: 0.15
+  pauseBeforeSpeech: 0.15
 --- !u!82 &1964676957
 AudioSource:
   m_ObjectHideFlags: 0
@@ -16958,7 +16962,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: a1bd57e2beb0c854b863fa0a8758d81b, type: 3}
+  m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1

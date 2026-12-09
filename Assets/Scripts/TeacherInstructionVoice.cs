@@ -21,21 +21,49 @@ public class TeacherInstructionVoice : MonoBehaviour
 
     private void Awake()
     {
+        speechStarted = false;
+
+        if (teacherAnimator == null)
+            teacherAnimator = GetComponent<Animator>();
+
+        if (teacherAudio == null)
+            teacherAudio = GetComponent<AudioSource>();
+
+        RefreshAnimatorState();
+
+        if (hasTalkingParameter)
+        {
+            // Start with Idle animation.
+            teacherAnimator.SetBool(talkingParameter, false);
+            Debug.Log("Teacher Animator initialized successfully.");
+        }
+    }
+
+    private void OnEnable()
+    {
+        speechStarted = false;
+    }
+
+    private bool RefreshAnimatorState()
+    {
+        hasTalkingParameter = false;
+
         if (teacherAnimator == null)
             teacherAnimator = GetComponent<Animator>();
 
         if (teacherAnimator == null)
         {
-            Debug.LogError(
-                "TeacherInstructionVoice: Animator is not assigned."
-            );
-            return;
+            Debug.LogError("TeacherInstructionVoice: Animator is not assigned.");
+            return false;
         }
 
-        hasTalkingParameter = false;
+        if (!teacherAnimator.isInitialized || teacherAnimator.parameterCount == 0)
+        {
+            teacherAnimator.Rebind();
+            teacherAnimator.Update(0f);
+        }
 
-        foreach (AnimatorControllerParameter parameter
-                 in teacherAnimator.parameters)
+        foreach (AnimatorControllerParameter parameter in teacherAnimator.parameters)
         {
             if (parameter.name == talkingParameter &&
                 parameter.type == AnimatorControllerParameterType.Bool)
@@ -47,16 +75,10 @@ public class TeacherInstructionVoice : MonoBehaviour
 
         if (!hasTalkingParameter)
         {
-            Debug.LogError(
-                "Missing Bool parameter: " + talkingParameter
-            );
-            return;
+            Debug.LogError("Missing Bool parameter: " + talkingParameter);
         }
 
-        // Start with Idle animation.
-        teacherAnimator.SetBool(talkingParameter, false);
-
-        Debug.Log("Teacher Animator initialized successfully.");
+        return hasTalkingParameter;
     }
 
     public IEnumerator PlaySpeechAndWait()
@@ -67,17 +89,17 @@ public class TeacherInstructionVoice : MonoBehaviour
             yield break;
         }
 
-        if (teacherAudio == null || teacherAudio.clip == null)
+        if (teacherAudio == null)
+            teacherAudio = GetComponent<AudioSource>();
+
+        if (teacherAudio == null || (teacherAudio.clip == null && teacherAudio.resource == null))
         {
             Debug.LogError("Teacher AudioSource or AudioClip is missing.");
             yield break;
         }
 
-        if (teacherAnimator == null || !hasTalkingParameter)
-        {
-            Debug.LogError("Teacher Animator is not configured correctly.");
-            yield break;
-        }
+        if (!hasTalkingParameter)
+            RefreshAnimatorState();
 
         speechStarted = true;
 
@@ -86,7 +108,8 @@ public class TeacherInstructionVoice : MonoBehaviour
             instructionsPanel.SetActive(false);
 
         // Start talking animations.
-        teacherAnimator.SetBool(talkingParameter, true);
+        if (teacherAnimator != null && hasTalkingParameter)
+            teacherAnimator.SetBool(talkingParameter, true);
 
         // Start voice from the beginning.
         teacherAudio.Stop();
@@ -95,6 +118,9 @@ public class TeacherInstructionVoice : MonoBehaviour
 
         Debug.Log("Teacher speech started.");
 
+        // Wait one frame to ensure AudioSource playback has started.
+        yield return null;
+
         // Wait until audio finishes.
         while (teacherAudio != null && teacherAudio.isPlaying)
         {
@@ -102,13 +128,16 @@ public class TeacherInstructionVoice : MonoBehaviour
         }
 
         // Return to Idle.
-        teacherAnimator.SetBool(talkingParameter, false);
+        if (teacherAnimator != null && hasTalkingParameter)
+            teacherAnimator.SetBool(talkingParameter, false);
 
         Debug.Log("Teacher speech finished. Returning to Idle.");
     }
 
     private void OnDisable()
     {
+        speechStarted = false;
+
         if (teacherAnimator != null && hasTalkingParameter)
         {
             teacherAnimator.SetBool(talkingParameter, false);
